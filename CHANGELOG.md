@@ -1,5 +1,17 @@
 # Changelog
 
+## v9.8.0 (2026-12-10)
+
+### What's new
+- PHP 8.6 Compatibility [#879](https://github.com/statamic-rad-pack/runway/pull/879) by @duncanmcclean
+
+### What's fixed
+- Harden publish and revision routes [#884](https://github.com/statamic-rad-pack/runway/pull/884) by @duncanmcclean
+- Harden GraphQL index queries [#885](https://github.com/statamic-rad-pack/runway/pull/885) by @duncanmcclean
+- Bump the github-actions group with 2 updates [#883](https://github.com/statamic-rad-pack/runway/pull/883) by @dependabot
+
+
+
 ## v9.7.3 (2026-11-19)
 
 ### What's fixed
