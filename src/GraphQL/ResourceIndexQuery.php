@@ -2,9 +2,11 @@
 
 namespace StatamicRadPack\Runway\GraphQL;
 
+use Facades\Statamic\API\FilterAuthorizer;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Str;
 use Statamic\Facades\GraphQL;
+use Statamic\GraphQL\Middleware\AuthorizeFilters;
 use Statamic\GraphQL\Queries\Concerns\FiltersQuery;
 use Statamic\GraphQL\Queries\Query;
 use Statamic\GraphQL\Types\JsonArgument;
@@ -16,6 +18,10 @@ class ResourceIndexQuery extends Query
     use FiltersQuery {
         filterQuery as traitFilterQuery;
     }
+
+    protected $middleware = [
+        AuthorizeFilters::class,
+    ];
 
     public function __construct(protected Resource $resource)
     {
@@ -61,6 +67,31 @@ class ResourceIndexQuery extends Query
         }
 
         $this->traitFilterQuery($query, $filters);
+    }
+
+    public function allowedFilters($args)
+    {
+        $handle = Str::plural($this->resource->handle());
+
+        if ($this->hasConfiguredFilters($handle)) {
+            return FilterAuthorizer::allowedForSubResources('graphql', 'runway', $handle);
+        }
+
+        return $this->resource
+            ->blueprint()
+            ->fields()
+            ->all()
+            ->keys()
+            ->merge(array_keys(app("runway_graphql_types_{$this->resource->handle()}")->nonBlueprintFields()))
+            ->reject(fn (string $field) => in_array($field, ['status', 'published']))
+            ->values()
+            ->all();
+    }
+
+    private function hasConfiguredFilters(string $handle): bool
+    {
+        return collect([$handle, '*'])
+            ->contains(fn (string $key) => config("statamic.graphql.resources.runway.{$key}.allowed_filters") !== null);
     }
 
     protected function sortQuery($query, $sorts): void

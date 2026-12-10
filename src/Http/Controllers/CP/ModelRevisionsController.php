@@ -15,6 +15,8 @@ class ModelRevisionsController extends CpController
 
     public function index(Request $request, Resource $resource, Model $model)
     {
+        $this->authorize('view', [$resource, $model]);
+
         $revisions = $model
             ->revisions()
             ->reverse()
@@ -40,6 +42,8 @@ class ModelRevisionsController extends CpController
 
     public function store(Request $request, Resource $resource, Model $model)
     {
+        $this->authorize('edit', [$resource, $model]);
+
         $model->createRevision([
             'message' => $request->message,
             'user' => User::fromUser($request->user()),
@@ -50,6 +54,8 @@ class ModelRevisionsController extends CpController
 
     public function show(Request $request, Resource $resource, Model $model, $revisionId)
     {
+        $this->authorize('view', [$resource, $model]);
+
         $revision = $model->revision($revisionId);
         $model = $model->makeFromRevision($revision);
 
