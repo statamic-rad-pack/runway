@@ -2,9 +2,11 @@
 
 namespace StatamicRadPack\Runway\GraphQL;
 
+use Facades\Statamic\API\FilterAuthorizer;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Str;
 use Statamic\Facades\GraphQL;
+use Statamic\GraphQL\Middleware\AuthorizeFilters;
 use Statamic\GraphQL\Queries\Concerns\FiltersQuery;
 use Statamic\GraphQL\Queries\Query;
 use Statamic\GraphQL\Types\JsonArgument;
@@ -16,6 +18,10 @@ class ResourceIndexQuery extends Query
     use FiltersQuery {
         filterQuery as traitFilterQuery;
     }
+
+    protected $middleware = [
+        AuthorizeFilters::class,
+    ];
 
     public function __construct(protected Resource $resource)
     {
@@ -61,6 +67,11 @@ class ResourceIndexQuery extends Query
         }
 
         $this->traitFilterQuery($query, $filters);
+    }
+
+    public function allowedFilters($args)
+    {
+        return FilterAuthorizer::allowedForSubResources('graphql', 'runway', Str::plural($this->resource->handle()));
     }
 
     protected function sortQuery($query, $sorts): void

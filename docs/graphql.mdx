@@ -86,3 +86,15 @@ Notice that in the above example, we have a 'Belongs To' fieldtype which we're q
 ## Filtering and Sorting
 
 You may also filter & sort results the same way you would with the built-in queries. [Review the Statamic Docs](https://statamic.dev/graphql#filtering).
+
+To enable filtering for your resources, you'll need to opt in by defining a list of `allowed_filters` for each resource in your `config/statamic/graphql.php` configuration file:
+
+```php
+'resources' => [
+    'runway' => [
+        'products' => [
+            'allowed_filters' => ['name', 'slug'],
+        ],
+    ],
+],
+```
