@@ -72,8 +72,6 @@ jobs:
 
       - name: Install Composer dependencies
         run: composer install
-        env:
-          COMPOSER_NO_SECURITY_BLOCKING: 1
 
       - name: Install NPM dependencies
         run: npm ci
