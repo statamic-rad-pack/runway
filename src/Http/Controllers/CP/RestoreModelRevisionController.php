@@ -11,10 +11,11 @@ class RestoreModelRevisionController extends CpController
 {
     public function __invoke(Request $request, Resource $resource, Model $model)
     {
-        if (! $target = $model->revision($request->revision)) {
-            dd('no such revision', $request->revision);
-            // todo: handle invalid revision reference
-        }
+        $this->authorize('edit', [$resource, $model]);
+
+        $target = $model->revision($request->revision);
+
+        abort_unless($target, 404);
 
         if ($model->published()) {
             $target->toWorkingCopy()->date(now())->save();

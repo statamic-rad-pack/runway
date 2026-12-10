@@ -15,6 +15,8 @@ class PublishedModelsController extends CpController
 
     public function store(Request $request, Resource $resource, Model $model)
     {
+        $this->authorize('publish', [$resource, $model]);
+
         $model = $model->publish([
             'message' => $request->message,
             'user' => User::fromUser($request->user()),
@@ -34,6 +36,8 @@ class PublishedModelsController extends CpController
 
     public function destroy(Request $request, Resource $resource, Model $model)
     {
+        $this->authorize('publish', [$resource, $model]);
+
         $model = $model->unpublish([
             'message' => $request->message,
             'user' => User::fromUser($request->user()),
