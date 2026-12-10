@@ -56,7 +56,7 @@ class ResourceType extends Type
         };
     }
 
-    protected function nonBlueprintFields(): array
+    public function nonBlueprintFields(): array
     {
         return collect(Schema::getColumns($this->resource->databaseTable()))
             ->reject(fn (array $column) => in_array(
