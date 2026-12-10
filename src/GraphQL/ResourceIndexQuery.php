@@ -71,27 +71,7 @@ class ResourceIndexQuery extends Query
 
     public function allowedFilters($args)
     {
-        $handle = Str::plural($this->resource->handle());
-
-        if ($this->hasConfiguredFilters($handle)) {
-            return FilterAuthorizer::allowedForSubResources('graphql', 'runway', $handle);
-        }
-
-        return $this->resource
-            ->blueprint()
-            ->fields()
-            ->all()
-            ->keys()
-            ->merge(array_keys(app("runway_graphql_types_{$this->resource->handle()}")->nonBlueprintFields()))
-            ->reject(fn (string $field) => in_array($field, ['status', 'published']))
-            ->values()
-            ->all();
-    }
-
-    private function hasConfiguredFilters(string $handle): bool
-    {
-        return collect([$handle, '*'])
-            ->contains(fn (string $key) => config("statamic.graphql.resources.runway.{$key}.allowed_filters") !== null);
+        return FilterAuthorizer::allowedForSubResources('graphql', 'runway', Str::plural($this->resource->handle()));
     }
 
     protected function sortQuery($query, $sorts): void
