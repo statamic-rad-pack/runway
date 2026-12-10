@@ -5,6 +5,7 @@ namespace StatamicRadPack\Runway\Tests\Feature\Models;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Folder;
+use Statamic\Facades\Role;
 use Statamic\Facades\User;
 use StatamicRadPack\Runway\Tests\Fixtures\Models\Post;
 use StatamicRadPack\Runway\Tests\TestCase;
@@ -69,6 +70,32 @@ class ModelRevisionsTest extends TestCase
     }
 
     #[Test]
+    public function user_with_view_permission_can_get_revisions()
+    {
+        $model = Post::factory()->create();
+
+        Role::make('test')->addPermission('access cp')->addPermission('view post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->getJson($model->runwayRevisionsUrl())
+            ->assertOk();
+    }
+
+    #[Test]
+    public function user_without_view_permission_cant_get_revisions()
+    {
+        $model = Post::factory()->create();
+
+        Role::make('test')->addPermission('access cp')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->getJson($model->runwayRevisionsUrl())
+            ->assertForbidden();
+    }
+
+    #[Test]
     public function it_creates_a_revision()
     {
         $model = Post::factory()->unpublished()->create(['title' => 'Original title']);
@@ -107,6 +134,36 @@ class ModelRevisionsTest extends TestCase
     }
 
     #[Test]
+    public function user_with_edit_permission_can_create_a_revision()
+    {
+        $model = Post::factory()->create();
+
+        Role::make('test')->addPermission('access cp')->addPermission('edit post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayCreateRevisionUrl(), ['message' => 'Test!'])
+            ->assertOk();
+
+        $this->assertCount(1, $model->revisions());
+    }
+
+    #[Test]
+    public function user_without_edit_permission_cant_create_a_revision()
+    {
+        $model = Post::factory()->create();
+
+        Role::make('test')->addPermission('access cp')->addPermission('view post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayCreateRevisionUrl(), ['message' => 'Test!'])
+            ->assertForbidden();
+
+        $this->assertCount(0, $model->revisions());
+    }
+
+    #[Test]
     public function it_gets_revision()
     {
         $model = Post::factory()->create(['title' => 'Original title']);
@@ -133,6 +190,34 @@ class ModelRevisionsTest extends TestCase
     }
 
     #[Test]
+    public function user_with_view_permission_can_get_revision()
+    {
+        $model = Post::factory()->create();
+        $revision = tap($model->makeRevision())->save();
+
+        Role::make('test')->addPermission('access cp')->addPermission('view post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->getJson($model->runwayRevisionUrl($revision))
+            ->assertOk();
+    }
+
+    #[Test]
+    public function user_without_view_permission_cant_get_revision()
+    {
+        $model = Post::factory()->create();
+        $revision = tap($model->makeRevision())->save();
+
+        Role::make('test')->addPermission('access cp')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->getJson($model->runwayRevisionUrl($revision))
+            ->assertForbidden();
+    }
+
+    #[Test]
     public function can_publish_a_model()
     {
         $model = Post::factory()->unpublished()->create();
@@ -155,6 +240,36 @@ class ModelRevisionsTest extends TestCase
     }
 
     #[Test]
+    public function user_with_publish_permission_can_publish_a_model()
+    {
+        $model = Post::factory()->unpublished()->create();
+
+        Role::make('test')->addPermission('access cp')->addPermission('publish post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayPublishUrl())
+            ->assertOk();
+
+        $this->assertTrue($model->fresh()->published());
+    }
+
+    #[Test]
+    public function user_without_publish_permission_cant_publish_a_model()
+    {
+        $model = Post::factory()->unpublished()->create();
+
+        Role::make('test')->addPermission('access cp')->addPermission('edit post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayPublishUrl())
+            ->assertForbidden();
+
+        $this->assertFalse($model->fresh()->published());
+    }
+
+    #[Test]
     public function can_unpublish_a_model()
     {
         $model = Post::factory()->create();
@@ -174,6 +289,36 @@ class ModelRevisionsTest extends TestCase
             ]);
 
         $this->assertFalse($model->fresh()->published());
+    }
+
+    #[Test]
+    public function user_with_publish_permission_can_unpublish_a_model()
+    {
+        $model = Post::factory()->create();
+
+        Role::make('test')->addPermission('access cp')->addPermission('publish post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayUnpublishUrl())
+            ->assertOk();
+
+        $this->assertFalse($model->fresh()->published());
+    }
+
+    #[Test]
+    public function user_without_publish_permission_cant_unpublish_a_model()
+    {
+        $model = Post::factory()->create();
+
+        Role::make('test')->addPermission('access cp')->addPermission('edit post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayUnpublishUrl())
+            ->assertForbidden();
+
+        $this->assertTrue($model->fresh()->published());
     }
 
     #[Test]
@@ -203,5 +348,48 @@ class ModelRevisionsTest extends TestCase
 
         $this->assertEquals($model->id, $workingCopy->attributes()['id']);
         $this->assertEquals('Original title', $workingCopy->attributes()['data']['title']);
+    }
+
+    #[Test]
+    public function user_with_edit_permission_can_restore_revision()
+    {
+        $model = Post::factory()->create();
+        $revision = tap($model->makeRevision())->save();
+
+        Role::make('test')->addPermission('access cp')->addPermission('edit post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayRestoreRevisionUrl(), ['revision' => $revision->date()->timestamp])
+            ->assertOk();
+
+        $this->assertTrue($model->hasWorkingCopy());
+    }
+
+    #[Test]
+    public function user_without_edit_permission_cant_restore_revision()
+    {
+        $model = Post::factory()->create();
+        $revision = tap($model->makeRevision())->save();
+
+        Role::make('test')->addPermission('access cp')->addPermission('view post')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson($model->runwayRestoreRevisionUrl(), ['revision' => $revision->date()->timestamp])
+            ->assertForbidden();
+
+        $this->assertFalse($model->hasWorkingCopy());
+    }
+
+    #[Test]
+    public function cant_restore_revision_that_does_not_exist()
+    {
+        $model = Post::factory()->create();
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->postJson($model->runwayRestoreRevisionUrl(), ['revision' => 'unknown'])
+            ->assertNotFound();
     }
 }
