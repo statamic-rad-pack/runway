@@ -32,7 +32,22 @@ php artisan view:clear
 
 ## High impact changes
 
-TODO
+### GraphQL filters must be allowed explicitly
+**Affects apps filtering Runway resources with GraphQL**
+
+GraphQL index queries only accept filters listed in `allowed_filters`, the same way Runway's REST API and Statamic's own GraphQL queries do. Previously, filters on any of the fields in a resource's GraphQL type were allowed when `allowed_filters` wasn't configured.
+
+If you filter Runway resources with GraphQL, add the fields you filter on to your `config/statamic/graphql.php` configuration file:
+
+```php
+'resources' => [
+    'runway' => [
+        'products' => [
+            'allowed_filters' => ['name', 'slug'],
+        ],
+    ],
+],
+```
 
 ## Medium impact changes
 

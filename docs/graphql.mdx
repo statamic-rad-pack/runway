@@ -87,7 +87,7 @@ Notice that in the above example, we have a 'Belongs To' fieldtype which we're q
 
 You may also filter & sort results the same way you would with the built-in queries. [Review the Statamic Docs](https://statamic.dev/graphql#filtering).
 
-By default, you can filter on any of the fields available in the resource's GraphQL type, except `status` and `published`. To choose which filters are allowed, define a list of `allowed_filters` for each resource in your `config/statamic/graphql.php` configuration file:
+To enable filtering for your resources, you'll need to opt in by defining a list of `allowed_filters` for each resource in your `config/statamic/graphql.php` configuration file:
 
 ```php
 'resources' => [
