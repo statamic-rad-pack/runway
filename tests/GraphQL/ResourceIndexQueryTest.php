@@ -45,6 +45,31 @@ GQL;
     }
 
     #[Test]
+    public function it_filters_on_resource_fields_when_allowed_filters_arent_configured()
+    {
+        $post = Post::factory()->create(['title' => 'Test One', 'sort_order' => 1]);
+        Post::factory()->create(['title' => 'Test One', 'sort_order' => 2]);
+        Post::factory()->create(['title' => 'Test Two', 'sort_order' => 1]);
+
+        $query = <<<'GQL'
+{
+    posts(filter: {title: {contains: "one"}, sort_order: 1}) {
+        data {
+            id
+        }
+    }
+}
+GQL;
+
+        $this
+            ->post('/graphql', ['query' => $query])
+            ->assertOk()
+            ->assertExactJson(['data' => ['posts' => ['data' => [
+                ['id' => $post->id],
+            ]]]]);
+    }
+
+    #[Test]
     public function it_doesnt_filter_on_forbidden_filters()
     {
         config()->set('statamic.graphql.resources.runway', [
