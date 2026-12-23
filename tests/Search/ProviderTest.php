@@ -2,11 +2,13 @@
 
 namespace StatamicRadPack\Runway\Tests\Search;
 
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Query\Scopes\Scope;
 use StatamicRadPack\Runway\Search\Provider;
 use StatamicRadPack\Runway\Search\Searchable;
+use StatamicRadPack\Runway\Tests\Fixtures\Models\Author;
 use StatamicRadPack\Runway\Tests\Fixtures\Models\Post;
 use StatamicRadPack\Runway\Tests\TestCase;
 
@@ -26,6 +28,52 @@ class ProviderTest extends TestCase
             "runway::post::{$posts[3]->id}",
             "runway::post::{$posts[4]->id}",
         ], $provider->provide()->all());
+    }
+
+    #[Test]
+    public function it_batches_uri_queries_when_indexing_urls()
+    {
+        $posts = Post::factory()->count(5)->create();
+        $draft = Post::factory()->unpublished()->create();
+        $keys = $posts->map(fn ($post) => "post::{$post->id}")->push("post::{$draft->id}");
+        $expected = $posts->mapWithKeys(fn ($post) => ["runway::post::{$post->id}" => "/posts/{$post->slug}"]);
+
+        DB::enableQueryLog();
+
+        $urls = (new Provider)->find($keys->all())
+            ->mapWithKeys(fn ($item) => [$item->getSearchReference() => $item->getSearchValue('url')]);
+
+        $uriQueries = collect(DB::getQueryLog())
+            ->filter(fn ($query) => str_contains($query['query'], 'runway_uris'));
+
+        DB::disableQueryLog();
+
+        $this->assertEquals($expected->all(), $urls->all());
+        $this->assertCount(1, $uriQueries);
+    }
+
+    #[Test]
+    public function it_skips_uri_queries_when_resolving_plain_search_fields()
+    {
+        $post = Post::factory()->create();
+        $author = Author::factory()->create();
+
+        DB::enableQueryLog();
+
+        $items = (new Provider)->find(["post::{$post->id}", "author::{$author->id}"])
+            ->keyBy->getSearchReference();
+
+        $title = $items["runway::post::{$post->id}"]->getSearchValue('title');
+        $name = $items["runway::author::{$author->id}"]->getSearchValue('name');
+
+        $uriQueries = collect(DB::getQueryLog())
+            ->filter(fn ($query) => str_contains($query['query'], 'runway_uris'));
+
+        DB::disableQueryLog();
+
+        $this->assertSame($post->title, $title);
+        $this->assertSame($author->name, $name);
+        $this->assertCount(0, $uriQueries);
     }
 
     #[Test]
