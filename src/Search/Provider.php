@@ -73,7 +73,11 @@ class Provider extends BaseProvider
             ->flatMap(function ($items, $handle) {
                 $ids = $items->map(fn ($item) => Str::after($item, '::'));
 
-                return Runway::findResource($handle)->model()->whereStatus('published')->find($ids);
+                return Runway::findResource($handle)
+                    ->model()
+                    ->whereStatus('published')
+                    ->find($ids)
+                    ->withRelationshipAutoloading();
             })
             ->mapInto(Searchable::class);
     }
