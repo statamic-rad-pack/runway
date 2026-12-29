@@ -1,5 +1,14 @@
 # Changelog
 
+## v9.8.1 (2026-12-29)
+
+### What's fixed
+- Batch URI lookups when indexing Runway models [#892](https://github.com/statamic-rad-pack/runway/pull/892) by @amadeann
+- Bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group [#890](https://github.com/statamic-rad-pack/runway/pull/890) by @dependabot
+- Bump the github-actions group with 2 updates [#893](https://github.com/statamic-rad-pack/runway/pull/893) by @dependabot
+
+
+
 ## v9.8.0 (2026-12-10)
 
 ### What's new
