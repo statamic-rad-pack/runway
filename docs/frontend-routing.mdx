@@ -111,6 +111,27 @@ By default, Runway will use the `runway_uris` table to store the "URI Cache". If
 ],
 ```
 
+## Broken Links
+
+When you have [SEO Pro](https://statamic.com/addons/statamic/seo-pro) 7.17 or later installed, Runway will automatically tie into its broken link checking. Any external links in your models will be tracked, as long as the resource has front-end routing configured.
+
+To get started, enable broken link checking in your `.env` file:
+
+```env
+SEO_PRO_TRACK_BROKEN_LINKS=true
+```
+
+Then, scan your existing content:
+
+```sh
+php please seo-pro:scan-broken-links
+```
+
+After that, Runway will scan models whenever they're saved, and stop tracking their links when they're deleted. Changes which don't fire Eloquent's model events, like mass updates, will be picked up the next time you run the `seo-pro:scan-broken-links` command.
+
+Only fields in the resource's blueprint are scanned. Like entries, unpublished models are scanned too.
+
+If you're using multi-site, see the [Multi-site guide](/guides/multisite#broken-links).
 
 ## Live Preview
 Statamic's Live Preview gives you the ability to see what your model will look like in real time as you write and edit.

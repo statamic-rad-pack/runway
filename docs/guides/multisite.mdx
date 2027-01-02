@@ -26,6 +26,23 @@ protected function runwayListing(Builder $query): void
 
 3. Now, when you go to your model's listing page, the returned results should relate to the currently selected site.
 
+## Broken Links
+
+SEO Pro's [broken link checking](/frontend-routing#broken-links) tracks links per site. When your model has a `site` column containing a site handle, its links will be tracked against that site. Otherwise, they'll be tracked against the default site.
+
+If your column has a different name, or you need to determine the site another way, add a `runwaySite` method to your model which returns the site's handle:
+
+```php
+// app/Models/Post.php
+
+public function runwaySite(): ?string
+{
+    return $this->locale;
+}
+```
+
+When the method returns `null`, or a site that doesn't exist, links will be tracked against the default site.
+
 ## Localisations
 
 Sorry, Runway doesn't support creating localisations of models as we've built Runway to be as unopinionated as possible, which introducing this feature would go against.

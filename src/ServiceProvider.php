@@ -26,6 +26,7 @@ use Statamic\Http\Middleware\RequireStatamicPro;
 use Statamic\Listeners\UpdateAssetReferences;
 use Statamic\Listeners\UpdateTermReferences;
 use Statamic\Providers\AddonServiceProvider;
+use Statamic\SeoPro\BrokenLinks\ReferenceType;
 use Statamic\Statamic;
 use StatamicRadPack\Runway\GraphQL\NestedFieldsType;
 use StatamicRadPack\Runway\Http\Controllers\ApiController;
@@ -34,6 +35,7 @@ use StatamicRadPack\Runway\Policies\ResourcePolicy;
 use StatamicRadPack\Runway\Routing\RunwayUri;
 use StatamicRadPack\Runway\Search\Provider as SearchProvider;
 use StatamicRadPack\Runway\Search\Searchable;
+use StatamicRadPack\Runway\SeoPro\ModelReferenceType;
 
 use function Illuminate\Events\queueable;
 
@@ -80,6 +82,7 @@ class ServiceProvider extends AddonServiceProvider
                 ->bootGraphQl()
                 ->bootApi()
                 ->bootModelEventListeners()
+                ->bootBrokenLinkTracking()
                 ->bootDataRepository();
         });
     }
@@ -297,6 +300,49 @@ class ServiceProvider extends AddonServiceProvider
 
                 Event::listen('eloquent.saved: '.$class, fn () => $this->invalidateApiCache());
                 Event::listen('eloquent.deleted: '.$class, fn () => $this->invalidateApiCache());
+            });
+
+        return $this;
+    }
+
+    protected function bootBrokenLinkTracking(): self
+    {
+        if (! class_exists(ReferenceType::class)) {
+            return $this;
+        }
+
+        ModelReferenceType::register();
+
+        // SEO Pro may boot after Runway, so its config can't be relied upon until the events are fired.
+        $enabled = fn (): bool => (bool) config('statamic.seo-pro.broken_links.enabled', false);
+
+        Runway::allResources()
+            ->filter(fn (Resource $resource) => $resource->hasRouting())
+            ->map(fn (Resource $resource) => get_class($resource->model()))
+            ->each(function (string $class) use ($enabled) {
+                Event::listen('eloquent.saved: '.$class, function ($model) use ($enabled) {
+                    if (! $enabled()) {
+                        return;
+                    }
+
+                    // When the model's site changes, its links need to be removed from the previous site.
+                    if ($original = $model->getRawOriginal()) {
+                        $previous = $model->newInstance()->setRawAttributes($original);
+                        $type = app(ModelReferenceType::class);
+
+                        if (! $type->reference($previous)->is($type->reference($model))) {
+                            ModelReferenceType::removeReferences($previous);
+                        }
+                    }
+
+                    ModelReferenceType::scan($model);
+                });
+
+                Event::listen('eloquent.deleted: '.$class, function ($model) use ($enabled) {
+                    if ($enabled()) {
+                        ModelReferenceType::removeReferences($model);
+                    }
+                });
             });
 
         return $this;
