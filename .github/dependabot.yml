@@ -12,3 +12,16 @@ updates:
     # to allow community detection of compromised releases
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: "[9.x] "
+
+  # Only security updates should open npm pull requests.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "[9.x] "
